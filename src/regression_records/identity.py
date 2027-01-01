@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from ._attributes import check_import
 from .exceptions import IdentityResolutionError
 from .serialization.naming import hash_bytes
 
@@ -124,8 +125,13 @@ class FunctionIdentity:
         """
         return [*self.module.split("."), self.qualname]
 
-    def resolve(self) -> Any:
+    def resolve(self, allowed_modules: tuple[str, ...] | None = None) -> Any:
         """Import the object this identity names, as it stands in the current code.
+
+        Parameters
+        ----------
+        allowed_modules : tuple of str, optional
+            The module prefixes that may be imported; any module when None.
 
         Returns
         -------
@@ -139,7 +145,11 @@ class FunctionIdentity:
             If the module cannot be imported (including when importing it raises), or
             an attribute on the path no longer exists. A qualname with a ``<locals>`` or
             ``<lambda>`` part never resolves: such a function has no importable name.
+        ImportRefusedError
+            If ``allowed_modules`` does not cover the module, which is then not
+            imported.
         """
+        check_import(self.module, allowed_modules)
         try:
             obj: Any = importlib.import_module(self.module)
         except Exception as e:  # noqa: BLE001 - a module can fail to import any way

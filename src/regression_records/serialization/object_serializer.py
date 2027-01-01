@@ -71,7 +71,7 @@ class ObjectSerializer:
         """
         from . import from_json_tree
 
-        cls = import_class(blob["class"])
+        cls = import_class(blob["class"], ctx.allowed_modules)
         if "items" in blob:
             return restore(cls, _legacy_fields(cls, from_json_tree(blob["items"], ctx)))
         tree = blob["attrs"] if "attrs" in blob else blob["state"]

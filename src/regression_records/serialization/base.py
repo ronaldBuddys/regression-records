@@ -416,12 +416,15 @@ class DeserializationContext:
         loaded (see :func:`~regression_records.serialization.naming.verify_content_file`),
         so a modified or swapped file raises ``CorruptRecordError`` instead of loading
         as the recorded value. Costs one extra hash of every file read.
+    allowed_modules : tuple of str, optional
+        The module prefixes a value may import classes from; any module when None.
     """
 
     base_dir: Path
     registry: SerializerRegistry
     root: Path | None = None
     verify: bool = False
+    allowed_modules: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         """Coerce the directories to ``Path``, so callers may pass strings."""

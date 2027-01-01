@@ -27,6 +27,10 @@ class IdentityResolutionError(RegressionRecordsError):
     """Raised when a function, method, or class cannot be re-imported by name."""
 
 
+class ImportRefusedError(IdentityResolutionError):
+    """Raised when a record names a module outside the store's ``allowed_modules``."""
+
+
 class CodeDriftWarning(UserWarning):
     """Warned when a record passes replay but its function's source has changed.
 

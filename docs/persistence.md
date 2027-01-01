@@ -269,6 +269,13 @@ sits beside and review changes to it:
   pickle unless built with `allow_pickle=True` - a record's `format` field cannot ask
   for it by itself.
 
+To narrow what a load can import, give the store an allow-list:
+`RecordStore(root, allowed_modules=["your_package"])`. An entry covers the module and
+everything under it, and the list must name every module the records use, the standard
+library's included. A record that names another module raises `ImportRefusedError`,
+which replay reports as `not_importable` or `not_loadable`.
+
+
 ## Deferred writes
 
 Computing an invocation's `input_hash` requires the serialized argument tree - which

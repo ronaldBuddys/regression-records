@@ -529,7 +529,7 @@ def _replay_record(store: RecordStore, path: Path, options: _Options) -> ReplayC
     # Imported before any value is loaded: importing the user's module is what
     # registers their serializers and makes their classes importable.
     try:
-        resolved = record.identity.resolve()
+        resolved = record.identity.resolve(store.allowed_modules)
     except IdentityResolutionError as e:
         return case(ReplayStatus.NOT_IMPORTABLE, error=str(e))
 
@@ -565,7 +565,9 @@ def _replay_record(store: RecordStore, path: Path, options: _Options) -> ReplayC
                 state_before = record.load_state_before(deser_ctx)
                 # A factory is user code, which may itself call recorded functions.
                 with suppressed():
-                    receiver = _rebuild_receiver(record, info.recorder, state_before)
+                    receiver = _rebuild_receiver(
+                        record, info.recorder, state_before, store.allowed_modules
+                    )
             except (DeserializationError, IdentityResolutionError) as e:
                 return case(
                     ReplayStatus.NOT_LOADABLE,
@@ -682,6 +684,7 @@ def _rebuild_receiver(
     record: RegressionRecord,
     recorder: RecorderInfo,
     state_before: dict[str, Any],
+    allowed_modules: tuple[str, ...] | None,
 ) -> Any:
     """Rebuild the object a recorded method was called on, in its recorded state.
 
@@ -700,7 +703,7 @@ def _rebuild_receiver(
         If the recorded attributes no longer fit the class.
     """
     owner, _, _ = record.identity.qualname.rpartition(".")
-    cls = replace(record.identity, qualname=owner).resolve()
+    cls = replace(record.identity, qualname=owner).resolve(allowed_modules)
     if recorder.factory is not None:
         receiver = recorder.factory()
         if not isinstance(receiver, cls):
