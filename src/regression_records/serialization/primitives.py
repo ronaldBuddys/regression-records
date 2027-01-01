@@ -402,7 +402,7 @@ class EnumSerializer:
         Raises ``IdentityResolutionError`` if the class cannot be imported, is not an
         ``Enum``, or no longer has that member.
         """
-        cls = import_class(blob["class"])
+        cls = import_class(blob["class"], ctx.allowed_modules)
         if not issubclass(cls, enum.Enum):
             raise IdentityResolutionError(
                 f"'{cls.__module__}.{cls.__qualname__}' is not an Enum class"

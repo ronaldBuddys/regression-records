@@ -46,5 +46,11 @@ follow your umask. Some records also hold details of the machine that wrote them
 Do not record calls whose arguments carry secrets, and read a store before you publish
 it.
 
+`RecordStore(root, allowed_modules=["your_package"])` refuses, with
+`ImportRefusedError`, any record that names a module outside the list. It is off by
+default, and it narrows the risk without removing it: a record can still choose any
+function or class within the list, and its arguments, and importing an allowed module
+runs that module's code. Review a store you did not write all the same.
+
 See [the Trust section of the persistence docs](docs/persistence.md#trust) for the
 details.

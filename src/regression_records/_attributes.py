@@ -27,6 +27,7 @@ from typing import Any
 from .exceptions import (
     DeserializationError,
     IdentityResolutionError,
+    ImportRefusedError,
     SerializationError,
 )
 
@@ -307,8 +308,34 @@ def class_reference(cls: type) -> dict[str, str]:
     return {"module": cls.__module__, "qualname": cls.__qualname__}
 
 
-def import_class(class_info: dict[str, str]) -> type:
+def check_import(module: str, allowed_modules: tuple[str, ...] | None) -> None:
+    """Refuse ``module`` unless ``allowed_modules`` is None or covers it.
+
+    An entry covers the module of that name and everything under it: ``"pkg"`` allows
+    ``pkg.sub`` but not ``pkgother``.
+
+    Raises
+    ------
+    ImportRefusedError
+        If no entry covers ``module``.
+    """
+    if allowed_modules is None:
+        return
+    if not any(module == a or module.startswith(f"{a}.") for a in allowed_modules):
+        raise ImportRefusedError(
+            f"the record names module '{module}', which is not in the store's "
+            f"allowed_modules {list(allowed_modules)}"
+        )
+
+
+def import_class(
+    class_info: dict[str, str], allowed_modules: tuple[str, ...] | None = None
+) -> type:
     """Import the class a record names.
+
+    With ``allowed_modules``, both the named module and the module that defines the
+    class must be covered: a name can lead through an allowed module to whatever that
+    module itself imports.
 
     Raises
     ------
@@ -316,7 +343,11 @@ def import_class(class_info: dict[str, str]) -> type:
         If the module or attribute no longer exists, or the name resolves to something
         other than a class. The names come from a record file, so nothing but a class
         is ever handed back to be instantiated.
+    ImportRefusedError
+        If ``allowed_modules`` does not cover the class. A named module that it does
+        not cover is never imported.
     """
+    check_import(class_info["module"], allowed_modules)
     try:
         obj: Any = importlib.import_module(class_info["module"])
         for part in class_info["qualname"].split("."):
@@ -330,4 +361,5 @@ def import_class(class_info: dict[str, str]) -> type:
         raise IdentityResolutionError(
             f"'{class_info['module']}.{class_info['qualname']}' is not a class"
         )
+    check_import(obj.__module__, allowed_modules)
     return obj

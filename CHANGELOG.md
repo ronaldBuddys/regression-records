@@ -4,6 +4,9 @@
 
 ### Added
 
+- `RecordStore(root, allowed_modules=[...])` limits which modules loading and replaying
+  a record may import. Off by default. A refused module raises `ImportRefusedError`,
+  which replay reports as `not_importable` or `not_loadable`.
 - `store` is optional on `record_func`, `record_method`, `replay` and `replay_tests`.
   Omitted, it is read from the `REGRESSION_RECORDS_STORE` environment variable or a
   `.env` file (found from the working directory upwards; the environment wins), so

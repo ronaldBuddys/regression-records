@@ -53,6 +53,7 @@ EXPECTED_API = {
     "CorruptRecordError",
     "DeserializationError",
     "IdentityResolutionError",
+    "ImportRefusedError",
     "RegressionRecordsError",
     "SerializationError",
     "StoreNotConfiguredError",

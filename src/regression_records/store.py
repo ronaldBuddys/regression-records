@@ -16,6 +16,7 @@ import errno
 import json
 import logging
 import os
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 
@@ -101,6 +102,12 @@ class RecordStore:
         Check every side file against the content hash in its name as it is loaded,
         raising ``CorruptRecordError`` for one that was modified or replaced. Off by
         default: it hashes every file read.
+    allowed_modules : iterable of str, optional
+        The only modules loading and replaying may import, by prefix: ``"pkg"``
+        covers ``pkg`` and ``pkg.sub``. It must cover the recorded functions' modules
+        and the modules of every recorded class, the standard library's included.
+        Off by default. It limits imports, not what an allowed module's code does:
+        see ``SECURITY.md``.
 
     Attributes
     ----------
@@ -110,6 +117,13 @@ class RecordStore:
         The registry in use.
     verify_side_files : bool
         Whether the deserialization contexts this store hands out verify side files.
+    allowed_modules : tuple of str or None
+        The module prefixes that may be imported; None allows any.
+
+    Raises
+    ------
+    TypeError
+        If ``allowed_modules`` is a single string.
 
     Notes
     -----
@@ -125,7 +139,14 @@ class RecordStore:
         *,
         serializer_registry: SerializerRegistry | None = None,
         verify_side_files: bool = False,
+        allowed_modules: Iterable[str] | None = None,
     ):
+        if isinstance(allowed_modules, str):
+            # Iterating it would allow every one-letter module and refuse the rest.
+            raise TypeError("allowed_modules takes a list of names, not a string")
+        self.allowed_modules = (
+            None if allowed_modules is None else tuple(allowed_modules)
+        )
         self.root = Path(root)
         self.registry = serializer_registry or _default_registry
         self.verify_side_files = verify_side_files
@@ -210,6 +231,7 @@ class RecordStore:
             registry=self.registry,
             root=self._identity_dir(identity),
             verify=self.verify_side_files,
+            allowed_modules=self.allowed_modules,
         )
 
     def _record_path(
